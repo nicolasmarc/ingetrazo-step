@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.1 (trial, not published)
+- A large SubD body (SubD 1.5) is shown as several surfaces: its own group and its tiles, or the rest of a work zone. They are now written with their body as one part (facets), and left out when the body is written as NURBS from its cage (it was written twice). / Un grand corps SubD découpé en parties est écrit en une seule pièce.
+
 ## 0.6.0 — 2026-11-21
 - **SubD bodies as NURBS surfaces** (STEP). A body made with the SubD extension is written as
   smooth B-spline faces rebuilt from its control cage instead of facets: exact on ordinary areas,
