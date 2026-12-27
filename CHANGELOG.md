@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.6.1 (trial, not published)
+## 0.6.1 — 2026-12-27
+
+For SubD 1.5 / Pour SubD 1.5 / Para SubD 1.5:
+- Sharp corners and large bodies of SubD 1.5 come out right in the NURBS. / Les coins pointus et les gros corps de SubD 1.5 sortent juste en NURBS. / Las esquinas vivas y los cuerpos grandes de SubD 1.5 salen bien en NURBS.
+
 - SubD 1.5 sharp points (the corners of a filled outline or of an open loft strip, `vcreases`) are kept in the NURBS: before, those corners came out rounded (5 % off on an open loft). / Les coins pointus des pièces SubD 1.5 (remplissage, loft ouvert) sont gardés dans le NURBS.
 - A large SubD body (SubD 1.5) is shown as several surfaces: its own group and its tiles, or the rest of a work zone. They are now written with their body as one part (facets), and left out when the body is written as NURBS from its cage (it was written twice). / Un grand corps SubD découpé en parties est écrit en une seule pièce.
 

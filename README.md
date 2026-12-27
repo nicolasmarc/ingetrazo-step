@@ -53,9 +53,11 @@ NURBS surfaces*, on by default, STEP only):
 On ordinary areas (four quads around each point, no crease) the export is exact; around
 extraordinary points and creases the faces are fitted, and the report gives the largest distance
 to the SubD surface. A closed cage gives a closed solid (faces share their edge curves), an open
-one a surface. A body *finished* with SubD 1.4 or later (coming) keeps its cage and still exports as
+one a surface. A body *finished* with SubD 1.5 or later keeps its cage and still exports as
 NURBS, moved, turned or scaled; once its mesh is edited it is written as facets, and the report
-says so. Checked with OpenCascade (valid solids, same volume as the subdivision surface) and in
+says so. SubD 1.5's large bodies (cut into tiles, or a work zone) are written as one
+part, and its sharp points (the corners of a filled outline or an open loft) stay sharp.
+Checked with OpenCascade (valid solids, same volume as the subdivision surface) and in
 a commercial CAD program.
 
 *En français* : les corps **SubD** sortent en surfaces **NURBS** lisses reconstruites depuis leur
