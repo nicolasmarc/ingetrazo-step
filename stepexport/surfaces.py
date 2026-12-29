@@ -108,6 +108,26 @@ def fit_cylinder(points, normals, tol):
     return cyl
 
 
+SPAN_RATIO = 3.0           # facets of one tessellated cylinder turn by about the same angle
+
+
+def _span(cyl, pts):
+    """The angle a facet turns through on ``cyl``."""
+    t = sorted(cyl.theta(p) for p in pts)
+    gaps = [b - a for a, b in zip(t, t[1:])] + [t[0] + 2 * math.pi - t[-1]]
+    return 2 * math.pi - max(gaps)
+
+
+def _even(cyl, V, faces, ids):
+    """True when the facets ``ids`` turn by comparable angles. Four parallel lines
+    placed symmetrically always lie on some circle: a wide flat face between the
+    last facets of two bends (a sheet's base plate) would otherwise fit a huge
+    cylinder through them, and the plate would come out bent."""
+    sp = [_span(cyl, V[faces[k][0]]) for k in ids]
+    lo = min(sp)
+    return lo > 0 and max(sp) <= SPAN_RATIO * lo
+
+
 def _directed(face):
     for loop in face:
         for k in range(len(loop)):
@@ -154,7 +174,7 @@ def find_cylinders(verts, faces, soft_pairs=None, mode="soft", tol=1e-5,
             for j in range(i + 1, len(free)):
                 ids = [free[i], f, free[j]]
                 c = fit_cylinder(pts_of(ids), [nrm[k] for k in ids], tol)
-                if c is not None:
+                if c is not None and _even(c, V, faces, ids):
                     cyl, seed = c, ids
                     break
             if cyl:
@@ -174,7 +194,7 @@ def find_cylinders(verts, faces, soft_pairs=None, mode="soft", tol=1e-5,
                     continue
                 trial = region | {h}
                 c = fit_cylinder(pts_of(trial), [nrm[k] for k in trial], tol)
-                if c is None:
+                if c is None or not _even(c, V, faces, trial):
                     continue
                 region, cyl = trial, c
                 q.append(h)

@@ -159,6 +159,38 @@ def _plan_region(R, faces, de2f, region_of, V, tol):
     return {"loops": seg_loops, "arcs": arcs, "seam": seam, "span": span}
 
 
+def tangent_normal(n, face, V, de2f, cyl_of, near=1e-5):
+    """The plane's normal made exactly square to the axis of every cylinder it is
+    tangent to along a straight edge (a bent sheet's flat faces and their bends).
+    A best fit leaves it off by some 1e-8: enough for a CAD program to find the
+    bend axis "not parallel to the intersection line" of the two flat faces and
+    refuse to read the part as sheet metal."""
+    axes = []
+    for loop in face:
+        for p, q in _directed(loop):
+            g = de2f.get((q, p))
+            cyl = cyl_of.get(g) if g is not None else None
+            if cyl is None:
+                continue
+            d = V[q] - V[p]
+            L = float(np.linalg.norm(d))
+            a = np.asarray(cyl.axis, float)
+            if L == 0 or abs(abs(float(d @ a)) - L) > near * L or abs(float(n @ a)) > near:
+                continue
+            for b in axes:                              # Gram-Schmidt on the axes met
+                a = a - float(a @ b) * b
+            la = float(np.linalg.norm(a))
+            if la > 1e-6:
+                axes.append(a / la)
+    if not axes:
+        return n
+    m = np.asarray(n, float)
+    for b in axes:
+        m = m - float(m @ b) * b
+    lm = float(np.linalg.norm(m))
+    return m / lm if lm > 0.5 else n
+
+
 def build_brep(verts, faces, regions=(), tol=1e-5):
     """-> dict(faces=[...], edges={...}, cylinders=[...], rejected=[...]).
 
@@ -263,11 +295,13 @@ def build_brep(verts, faces, regions=(), tol=1e-5):
         return out
 
     in_region = {fi for R in accepted for fi in R["faces"]}
+    cyl_of = {fi: R["cyl"] for R in accepted for fi in R["faces"]}
     out_faces = []
     for fi, f in enumerate(faces):
         if fi in in_region:
             continue
         c, n = face_plane(f, V)            # best fit: corners within µm
+        n = tangent_normal(n, f, V, de2f, cyl_of)
         out_faces.append({"surface": ("plane", c, n), "sense": True,
                           "loops": [compress(_directed(l)) for l in f]})
     cylinders = []
