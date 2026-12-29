@@ -220,6 +220,31 @@ def nurbs_part(name, group, mesh, paint=None, tol=1e-4, mode="panels"):
     return Part(name, [], _color(mesh.faces, paint), None, nurbs=sh)
 
 
+SUBD_PART_KEYS = ("subdiv_tile", "subdiv_zone_rest")
+
+
+def subd_part_owner(group):
+    """The uid of the SubD body a tile or a zone rest belongs to, else None."""
+    ext = getattr(group, "ext", None) or {}
+    for k in SUBD_PART_KEYS:
+        if ext.get(k) is not None:
+            return ext[k]
+    return None
+
+
+class _Joined:
+    """Faces and edges of several meshes read as one (only what the writers use)."""
+
+    def __init__(self, meshes):
+        self.faces = [f for m in meshes for f in m.faces]
+        self.edges = [e for m in meshes for e in getattr(m, "edges", ())]
+        self.vertices = list(getattr(meshes[0], "vertices", []))
+
+
+def _joined(mesh, extra):
+    return _Joined([mesh] + list(extra))
+
+
 def collect_parts(scene, selection_only=False, world_mesh=None, subd_nurbs=False,
                   nurbs_tol=1e-4, nurbs_mode="panels"):
     """-> list of Part. ``selection_only``: the selected groups, and the
@@ -238,12 +263,25 @@ def collect_parts(scene, selection_only=False, world_mesh=None, subd_nurbs=False
         names[name] += 1
         return name if names[name] == 1 else f"{name} ({names[name]})"
 
+    # a large SubD body is shown as several surfaces (its tiles, or the rest of a work
+    # zone): they are written with their body, as one part
+    pieces = {}
+    for g in getattr(scene, "groups", []):
+        owner = subd_part_owner(g)
+        if owner is not None and visible(g):
+            pieces.setdefault(owner, []).append(g)
+
     for g in getattr(scene, "groups", []):
         if not visible(g) or getattr(g, "billboard", False):
+            continue
+        if subd_part_owner(g) is not None:
             continue
         if sel is not None and g not in sel:
             continue
         mesh = world_mesh(g)
+        extra = [world_mesh(p) for p in pieces.get(getattr(g, "uid", None), ())]
+        if extra:
+            mesh = _joined(mesh, extra)
         if not mesh.faces:
             continue
         paint = getattr(g, "material", None)

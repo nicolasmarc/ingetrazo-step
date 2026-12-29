@@ -29,8 +29,10 @@ cage, raised until the faces are within the tolerance:
 Creases follow the Subdivision extension's rule: an edge of sharpness ``s``
 uses the sharp rules for ``s`` steps, its two halves then keep ``s - 1``;
 a vertex on two sharp edges follows the crease rule, on three or more it is
-a corner. Open borders are sharp. Edges still sharp when the limit is taken
-are treated as fully sharp.
+a corner. Open borders are sharp. A sharp point (``vcreases``: the corners
+of a filled outline or of an open loft strip) is pulled back to where it was
+for ``s`` steps. Edges and points still sharp when the limit is taken are
+treated as fully sharp.
 
 Pure Python + numpy (no scipy, no Qt).
 """
@@ -43,6 +45,20 @@ import numpy as np
 
 def ekey(a: int, b: int) -> tuple:
     return (a, b) if a < b else (b, a)
+
+
+def _sharp_of(creases) -> dict:
+    """``{edge: s}`` from ``creases``; point sharpness (the Subdivision extension's
+    ``vcreases``, a corner kept for ``s`` steps) rides along as ``("v", point): s``."""
+    out = {}
+    for k, s in (creases or {}).items():
+        if not s or s <= 0:
+            continue
+        if k[0] == "v":
+            out[("v", int(k[1]))] = float(s)
+        else:
+            out[ekey(int(k[0]), int(k[1]))] = float(s)
+    return out
 
 
 # ---- one Catmull-Clark step with creases ----------------------------------------------
@@ -99,6 +115,9 @@ def _cc_step(V: np.ndarray, faces: list, sharp: dict):
             Q = fpts[vert_faces[v]].mean(axis=0)
             R = np.mean([(V[e[0]] + V[e[1]]) / 2 for e in es], axis=0)
             vpts[v] = (Q + 2 * R + (n - 3) * V[v]) / n
+        vs = min(max(float(sharp.get(("v", v), 0.0)), 0.0), 1.0)
+        if vs > 0:                                           # a sharp (pinned) point
+            vpts[v] = (1.0 - vs) * vpts[v] + vs * V[v]
     V2 = np.vstack([vpts, fpts, epts])
     quads, sharp2 = [], {}
     for fi, f in enumerate(faces):
@@ -108,6 +127,10 @@ def _cc_step(V: np.ndarray, faces: list, sharp: dict):
             a, b, z = f[i], f[(i + 1) % k], f[i - 1]
             quads.append([a, eid[ekey(a, b)], fp, eid[ekey(z, a)]])
     for e, s in sharp.items():
+        if e[0] == "v":                          # point sharpness: the point keeps its id
+            if s > 1:
+                sharp2[e] = s - 1
+            continue
         if s > 1 and e in eid:
             m = eid[e]
             sharp2[ekey(e[0], m)] = s - 1
@@ -133,7 +156,7 @@ def _limit_points(V: np.ndarray, quads: list, sharp: dict) -> np.ndarray:
     out = V.copy()
     for v in range(nv):
         ns = list(nbr[v])
-        if not ns:
+        if not ns or sharp.get(("v", v), 0) > 0:          # a point still sharp: fixed
             continue
         sh = [w for w in ns if len(edge_faces[ekey(v, w)]) != 2
               or sharp.get(ekey(v, w), 0) > 0]
@@ -365,8 +388,7 @@ def cage_to_bspline(points, faces, creases=None, spans: int = 1, samples: int | 
     into its Catmull-Clark quads)."""
     V = np.asarray(points, dtype=float)
     cage = [list(map(int, f)) for f in faces if len(f) >= 3]
-    sharp = {ekey(int(a), int(b)): float(s) for (a, b), s in (creases or {}).items()
-             if s and s > 0}
+    sharp = _sharp_of(creases)
     spans = max(1, int(spans))
     if samples is None:
         samples = int(np.ceil(np.log2(spans))) + 2            # 4 points per span
@@ -507,8 +529,7 @@ def cage_to_patches(points, faces, creases=None, levels: int = 1) -> NurbsShell:
     patches, e.g. a CAD program's own subdivision editing)."""
     V = np.asarray(points, dtype=float)
     F = [list(map(int, f)) for f in faces if len(f) >= 3]
-    sharp = {ekey(int(a), int(b)): float(s) for (a, b), s in (creases or {}).items()
-             if s and s > 0}
+    sharp = _sharp_of(creases)
     for _ in range(max(1, int(levels)) - 1):
         V, F, sharp, _e, _n = _cc_step(V, F, sharp)
     sh = cage_to_bspline(V, F, sharp, spans=1, merge=False)
@@ -562,4 +583,7 @@ def from_ext(ext: dict):
     pts = [tuple(map(float, p)) for p in cage.get("verts", [])]
     fs = [list(map(int, f)) for f in cage.get("faces", [])]
     cr = {ekey(int(a), int(b)): float(s) for a, b, s in cage.get("creases", [])}
+    for v, s in cage.get("vcreases", []) or []:       # sharp points (corners kept)
+        if float(s) > 0:
+            cr[("v", int(v))] = float(s)
     return pts, fs, cr

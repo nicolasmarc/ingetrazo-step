@@ -190,3 +190,27 @@ def test_opencascade_reads_a_valid_solid(cage, mode, tmp_path):
     g = GProp_GProps()
     BRepGProp.VolumeProperties_s(s, g)
     assert abs(g.Mass() / 1e9 - shell_volume(sh)) / shell_volume(sh) < 1e-4
+
+
+def test_sharp_points_stay_corners():
+    """SubD 1.5 pins the corners of a filled outline or an open loft strip with
+    point sharpness (``vcreases``): the NURBS keep them where the SubD does."""
+    V = [(x, y, 0.1 * x * y) for y in (0, 1, 2) for x in (0, 1, 2, 3)]
+    F = [[r * 4 + c, r * 4 + c + 1, r * 4 + c + 5, r * 4 + c + 4]
+         for r in range(2) for c in range(3)]
+    corners = [0, 3, 8, 11]
+    payload = {"subdiv": {"cage": {"verts": [list(p) for p in V], "faces": F, "creases": [],
+                                   "vcreases": [[i, 10.0] for i in corners]}}}
+    pts, fs, cr = from_ext(payload)
+    assert cr[("v", 0)] == 10.0
+    sh = cage_to_nurbs_tol(pts, fs, cr, tol=1e-4)
+    S = np.vstack([eval_surface(f.net, f.ku, f.kv, np.array([[0.0, 1.0], [0.0, 1.0]]),
+                                np.array([[0.0, 0.0], [1.0, 1.0]])).reshape(-1, 3)
+                   for f in sh.faces])
+    for i in corners:                    # each corner point is on the surface
+        assert np.min(np.linalg.norm(S - np.asarray(V[i]), axis=1)) < 1e-9
+    plain = cage_to_nurbs_tol(pts, fs, {}, tol=1e-4)
+    P = np.vstack([eval_surface(f.net, f.ku, f.kv, np.array([[0.0, 1.0], [0.0, 1.0]]),
+                                np.array([[0.0, 0.0], [1.0, 1.0]])).reshape(-1, 3)
+                   for f in plain.faces])
+    assert np.min(np.linalg.norm(P - np.asarray(V[0]), axis=1)) > 1e-3   # without: rounded

@@ -2,13 +2,13 @@
 # Replace the sha256 if the zip was rebuilt (python tools/build_zip.py prints it).
 
 id = "stepexport"
-version = "0.6.0"
+version = "0.6.1"
 author = "Nicolas Marc"
 author_url = "https://github.com/nicolasmarc"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/nicolasmarc/ingetrazo-step"
-download = "https://raw.githubusercontent.com/nicolasmarc/ingetrazo-step/ada0cb4929336c526455bd06d5d42748a533fcc0/dist/stepexport-0.6.0.zip"
-sha256 = "ac6c26cea80ffdfd5bae7d1e6e2f7dc3a89ddfa3561d44dee46c08a6b5710c43"
+download = "https://raw.githubusercontent.com/nicolasmarc/ingetrazo-step/d0d8bf5758351281247b014b122c72c50bacefe5/dist/stepexport-0.6.1.zip"
+sha256 = "59163d0522ebebbdb2416973f63e590fe0888a1bb3dc907bdd81085c22154977"
 ingetrazo = "0.5.8"
 tags = ["import-export", "productivity"]
 screenshot = "stepexport-subd.png"

@@ -92,3 +92,19 @@ if __name__ == "__main__":
     for k, fn in list(globals().items()):
         if k.startswith("test_"):
             fn(); print("ok", k)
+
+
+def test_a_subd_body_cut_in_tiles_is_one_part():
+    """SubD 1.5 shows a large body as its own group and tiles (plain groups tagged
+    with the body's uid): they are written with the body, as one part."""
+    f1, s1 = extrude([(0, 0), (.1, 0), (.1, .1), (0, .1)], z1=.1)
+    f2, s2 = extrude([(.2, 0), (.3, 0), (.3, .1), (.2, .1)], z1=.1)
+    body = G("Corps", Mesh(f1, s1))
+    body.uid = "u1"
+    tile = G("Corps — partie", Mesh(f2, s2))
+    tile.uid, tile.ext = "u2", {"subdiv_tile": "u1"}
+    rest = G("Corps — reste", Mesh(f2, s2))
+    rest.uid, rest.ext = "u3", {"subdiv_zone_rest": "u1"}
+    parts = collect_parts(Scene([body, tile, rest], Mesh([], None)), world_mesh=lambda g: g.mesh)
+    assert [p.name for p in parts] == ["Corps"]
+    assert len(parts[0].faces) == len(f1) + 2 * len(f2)
