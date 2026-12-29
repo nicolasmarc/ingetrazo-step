@@ -331,3 +331,24 @@ def test_sheet_base_between_two_bends_stays_flat():
         assert s[0]["surfaces"].get("CYLINDRICAL_SURFACE") == 4, (mode, s[0]["surfaces"])
         assert all(abs(c["span"] - 90) < 1e-6 for c in sh["cylinders"]), sh["cylinders"]
         assert all(c["radius"] < 10 for c in sh["cylinders"])      # mm
+
+
+def test_flat_faces_are_exactly_square_to_their_bends():
+    """A best-fit plane is off by ~1e-8 rad; a CAD program then finds the bend axis
+    not parallel to the line where the two flat faces meet and refuses the sheet."""
+    from stepexport.brep import tangent_normal
+    from stepexport.surfaces import Cylinder
+    V = np.array([[0, 0, 0], [1, 0, 0], [1, 0.2, 0], [0, 0.2, 0], [0, 0, 1], [1, 0, 1]], float)
+    face = [[0, 1, 2, 3]]
+    # the face across edge 1->0 (the bend) is a cylinder along x
+    de2f = {(0, 1): 0, (1, 0): 7}
+    cyl = Cylinder(np.zeros(3), np.array([1.0, 0, 0]), 0.01, np.array([0, 1.0, 0]))
+    n = np.array([3e-8, 0, 1.0]); n /= np.linalg.norm(n)
+    m = tangent_normal(n, face, V, de2f, {7: cyl})
+    assert m @ cyl.axis == 0.0 and abs(np.linalg.norm(m) - 1) < 1e-15
+    # two bends with different axes on one face: square to both
+    cyl2 = Cylinder(np.zeros(3), np.array([0, 1.0, 0]), 0.01, np.array([1.0, 0, 0]))
+    de2f.update({(1, 2): 0, (2, 1): 8})
+    n = np.array([3e-8, -2e-8, 1.0]); n /= np.linalg.norm(n)
+    m = tangent_normal(n, face, V, de2f, {7: cyl, 8: cyl2})
+    assert abs(m @ cyl.axis) < 1e-17 and abs(m @ cyl2.axis) < 1e-17

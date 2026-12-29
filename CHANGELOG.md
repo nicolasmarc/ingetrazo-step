@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.3 — 2026-12-29
+
+- The flat faces next to a recognised cylinder (a bent sheet's faces beside each bend) are written exactly square to its axis: a best fit left them some 1e-8 off, and a CAD program converting the part to sheet metal found the bend axis "not parallel to the intersection line" of the two faces. / Les faces planes voisines d'un cylindre reconnu (les faces d'une tôle de part et d'autre d'un pli) sont écrites exactement perpendiculaires à son axe : l'ajustement les laissait à 1e-8 près, et la conversion en tôle d'un logiciel de CAO trouvait l'axe de pliage « non parallèle à la ligne d'intersection ». / Las caras planas vecinas de un cilindro reconocido (las caras de una chapa a ambos lados de un pliegue) se escriben exactamente perpendiculares a su eje: el ajuste las dejaba a 1e-8, y la conversión a chapa de un programa de CAD encontraba el eje de plegado «no paralelo a la línea de intersección».
+
 ## 0.6.2 — 2026-12-29
 
 - A flat face between the last facets of two bends (a sheet's base plate) is no longer taken for a huge cylinder: it came out bent (a 1 m radius), and each bend lost a facet (79° instead of 90°). The facets of one cylinder must now turn by comparable angles. / Une face plane entre les dernières facettes de deux plis (la plaque d'une tôle) n'est plus prise pour un grand cylindre : elle sortait cintrée (rayon 1 m) et chaque pli perdait une facette (79° au lieu de 90°). / Una cara plana entre las últimas facetas de dos pliegues (la placa de una chapa) ya no se toma por un cilindro enorme: salía curvada (radio 1 m) y cada pliegue perdía una faceta (79° en vez de 90°).
