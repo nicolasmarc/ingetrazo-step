@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2 — 2026-12-29
+
+- A flat face between the last facets of two bends (a sheet's base plate) is no longer taken for a huge cylinder: it came out bent (a 1 m radius), and each bend lost a facet (79° instead of 90°). The facets of one cylinder must now turn by comparable angles. / Une face plane entre les dernières facettes de deux plis (la plaque d'une tôle) n'est plus prise pour un grand cylindre : elle sortait cintrée (rayon 1 m) et chaque pli perdait une facette (79° au lieu de 90°). / Una cara plana entre las últimas facetas de dos pliegues (la placa de una chapa) ya no se toma por un cilindro enorme: salía curvada (radio 1 m) y cada pliegue perdía una faceta (79° en vez de 90°).
+
 ## 0.6.1 — 2026-12-27
 
 For SubD 1.5 / Pour SubD 1.5 / Para SubD 1.5:

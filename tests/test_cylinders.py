@@ -303,3 +303,31 @@ if __name__ == "__main__":
     for k, fn in list(globals().items()):
         if k.startswith("test_"):
             fn(); print("ok", k)
+
+
+def u_channel(W=.2, Hh=.08, t=.002, r=.002, n=8):
+    """A bent sheet's section: a 200 wide base, two 80 high walls, bends of inner
+    radius r with n facets — the base sits between the last facets of two bends."""
+    R = r + t
+    out = [(-R + 0.0, Hh)]                                    # outer skin, left wall top
+    out += circle(0.0, R, R, n, math.pi, 1.5 * math.pi, closed=False)
+    out += circle(W, R, R, n, 1.5 * math.pi, 2 * math.pi, closed=False)
+    out += [(W + R, Hh), (W + r, Hh)]
+    out += circle(W, R, r, n, 2 * math.pi, 1.5 * math.pi, closed=False)
+    out += circle(0.0, R, r, n, 1.5 * math.pi, math.pi, closed=False)
+    out += [(-r, Hh)]
+    return out
+
+
+def test_sheet_base_between_two_bends_stays_flat():
+    """Four symmetric parallel lines are always on some circle: the base plate with
+    the last facet of each bend once fitted a 1 m cylinder and came out bent."""
+    f, soft = extrude(u_channel(), z1=.3)
+    wide = lambda fc: -float(np.ptp(np.asarray(fc.outer)[:, :2], axis=0).max())
+    f = f[:2] + sorted(f[2:], key=wide)      # the wide faces looked at before the bends
+    for mode in ("soft", "geometry"):
+        _, rep, s = run(Part("U", f, soft_edges=soft if mode == "soft" else None), cyl_mode=mode)
+        sh = rep["parts"][0]["shells"][0]
+        assert s[0]["surfaces"].get("CYLINDRICAL_SURFACE") == 4, (mode, s[0]["surfaces"])
+        assert all(abs(c["span"] - 90) < 1e-6 for c in sh["cylinders"]), sh["cylinders"]
+        assert all(c["radius"] < 10 for c in sh["cylinders"])      # mm
